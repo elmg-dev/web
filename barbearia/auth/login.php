@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         setcookie("usuario_logado", $usuario['id'], $expiracao, "/");
         setcookie("usuario_nome", $usuario['nome'], $expiracao, "/");
 
-        header("Location: ../agendamentos/index.php");
+        header("Location: ../agendamento/index.php");
         exit;
     } else {
         $alerta = '<div class="alert alert-danger">E-mail ou senha inválidos.</div>';
