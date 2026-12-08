@@ -7,7 +7,7 @@ $stmt = $pdo->query("SELECT * FROM agendamentos ORDER BY data_atendimento ASC, h
 $agendamentos = $stmt->fetchAll();
 
 $nomeUsuario = htmlspecialchars($_COOKIE['usuario_nome'] ?? 'Atendente');
-$isAdmin = (isset($_COOKIE['usuario_email']) && $_COOKIE['usuario_email'] === 'admin@barbearia.com');
+$isAdmin = (isset($_COOKIE['usuario_email']) && trim($_COOKIE['usuario_email']) === 'admin@barbearia.com');
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -43,7 +43,7 @@ $isAdmin = (isset($_COOKIE['usuario_email']) && $_COOKIE['usuario_email'] === 'a
         <?php elseif ($_GET['msg'] === 'excluido'): ?>
             <div class="alert alert-secondary">Agendamento removido com sucesso!</div>
         <?php elseif ($_GET['msg'] === 'erro_excluir'): ?>
-            <div class="alert alert-warning">Apenas agendamentos com status <strong>Cancelado</strong> podem ser excluídos.</div>
+            <div class="alert alert-warning">Não foi possível excluir o agendamento.</div>
         <?php elseif ($_GET['msg'] === 'sem_permissao'): ?>
             <div class="alert alert-danger">Apenas o administrador (Barbeiro Chefe) pode editar ou excluir agendamentos.</div>
         <?php endif; ?>
@@ -90,14 +90,11 @@ $isAdmin = (isset($_COOKIE['usuario_email']) && $_COOKIE['usuario_email'] === 'a
                                     <?php if ($isAdmin): ?>
                                         <td class="text-end">
                                             <a href="editar.php?id=<?= $item['id'] ?>" class="btn btn-primary btn-sm">Editar / Status</a>
-                                            
-                                            <?php if ($item['status'] === 'Cancelado'): ?>
-                                                <a href="excluir.php?id=<?= $item['id'] ?>" 
-                                                   class="btn btn-danger btn-sm"
-                                                   onclick="return confirm('Deseja realmente excluir este agendamento cancelado?')">
-                                                   Excluir
-                                                </a>
-                                            <?php endif; ?>
+                                            <a href="excluir.php?id=<?= $item['id'] ?>" 
+                                               class="btn btn-danger btn-sm"
+                                               onclick="return confirm('Deseja realmente excluir este agendamento?')">
+                                               Excluir
+                                            </a>
                                         </td>
                                     <?php endif; ?>
                                 </tr>
