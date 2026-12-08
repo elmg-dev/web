@@ -2,9 +2,23 @@
 require_once '../auth/verificar.php';
 require_once '../config/conexao.php';
 
-// Consulta ordenada por data e hora conforme exigido
-$stmt = $pdo->query("SELECT * FROM agendamentos ORDER BY data_atendimento ASC, hora_atendimento ASC");
-$agendamentos = $stmt->fetchAll();
+// 1. Consulta para horários que ainda NÃO aconteceram (Status: Agendado)
+// Ordenados primeiro por data e depois por hora
+$stmtPendentes = $pdo->query("
+    SELECT * FROM agendamentos 
+    WHERE status = 'Agendado' 
+    ORDER BY data_atendimento ASC, hora_atendimento ASC
+");
+$pendentes = $stmtPendentes->fetchAll();
+
+// 2. Consulta para horários já finalizados (Status: Concluído ou Cancelado)
+// Ordenados primeiro por data e depois por hora
+$stmtHistorico = $pdo->query("
+    SELECT * FROM agendamentos 
+    WHERE status IN ('Concluído', 'Cancelado') 
+    ORDER BY data_atendimento ASC, hora_atendimento ASC
+");
+$historico = $stmtHistorico->fetchAll();
 
 $nomeUsuario = htmlspecialchars($_COOKIE['usuario_nome'] ?? 'Atendente');
 $isAdmin = (isset($_COOKIE['usuario_email']) && trim($_COOKIE['usuario_email']) === 'admin@barbearia.com');
@@ -29,9 +43,9 @@ $isAdmin = (isset($_COOKIE['usuario_email']) && trim($_COOKIE['usuario_email']) 
     </div>
 </nav>
 
-<div class="container">
+<div class="container pb-5">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h4 class="mb-0 fw-bold">Horários Agendados</h4>
+        <h4 class="mb-0 fw-bold">Agenda da Barbearia</h4>
         <a href="criar.php" class="btn btn-dark">+ Novo Agendamento</a>
     </div>
 
@@ -49,7 +63,9 @@ $isAdmin = (isset($_COOKIE['usuario_email']) && trim($_COOKIE['usuario_email']) 
         <?php endif; ?>
     <?php endif; ?>
 
-    <div class="card shadow-sm border-0">
+    <!-- TABELA 1: PRÓXIMOS HORÁRIOS (AGENDADOS) -->
+    <h5 class="fw-bold mt-4 mb-2 text-dark">Próximos Horários (A Realizar)</h5>
+    <div class="card shadow-sm border-0 mb-5">
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -66,15 +82,65 @@ $isAdmin = (isset($_COOKIE['usuario_email']) && trim($_COOKIE['usuario_email']) 
                         </tr>
                     </thead>
                     <tbody>
-                        <?php if (count($agendamentos) === 0): ?>
+                        <?php if (count($pendentes) === 0): ?>
                             <tr>
-                                <td colspan="<?= $isAdmin ? 6 : 5 ?>" class="text-center py-4 text-muted">Nenhum agendamento encontrado.</td>
+                                <td colspan="<?= $isAdmin ? 6 : 5 ?>" class="text-center py-4 text-muted">Nenhum horário agendado no momento.</td>
                             </tr>
                         <?php else: ?>
-                            <?php foreach ($agendamentos as $item): ?>
+                            <?php foreach ($pendentes as $item): ?>
+                                <tr>
+                                    <td class="fw-semibold"><?= htmlspecialchars($item['cliente_nome']) ?></td>
+                                    <td><?= htmlspecialchars($item['servico']) ?></td>
+                                    <td><?= date('d/m/Y', strtotime($item['data_atendimento'])) ?></td>
+                                    <td><?= date('H:i', strtotime($item['hora_atendimento'])) ?></td>
+                                    <td><span class="badge bg-warning text-dark"><?= htmlspecialchars($item['status']) ?></span></td>
+                                    
+                                    <?php if ($isAdmin): ?>
+                                        <td class="text-end">
+                                            <a href="editar.php?id=<?= $item['id'] ?>" class="btn btn-primary btn-sm">Editar / Status</a>
+                                            <a href="excluir.php?id=<?= $item['id'] ?>" 
+                                               class="btn btn-danger btn-sm"
+                                               onclick="return confirm('Deseja realmente excluir este agendamento?')">
+                                               Excluir
+                                            </a>
+                                        </td>
+                                    <?php endif; ?>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABELA 2: HISTÓRICO (CONCLUÍDOS / CANCELADOS) -->
+    <h5 class="fw-bold mb-2 text-secondary">Histórico (Concluídos e Cancelados)</h5>
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-secondary">
+                        <tr>
+                            <th>Cliente</th>
+                            <th>Serviço</th>
+                            <th>Data</th>
+                            <th>Hora</th>
+                            <th>Status</th>
+                            <?php if ($isAdmin): ?>
+                                <th class="text-end">Ações</th>
+                            <?php endif; ?>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (count($historico) === 0): ?>
+                            <tr>
+                                <td colspan="<?= $isAdmin ? 6 : 5 ?>" class="text-center py-4 text-muted">Nenhum agendamento concluído ou cancelado.</td>
+                            </tr>
+                        <?php else: ?>
+                            <?php foreach ($historico as $item): ?>
                                 <?php
                                     $badgeClass = match($item['status']) {
-                                        'Agendado'  => 'bg-warning text-dark',
                                         'Concluído' => 'bg-success',
                                         'Cancelado' => 'bg-danger',
                                         default     => 'bg-secondary'
@@ -85,14 +151,14 @@ $isAdmin = (isset($_COOKIE['usuario_email']) && trim($_COOKIE['usuario_email']) 
                                     <td><?= htmlspecialchars($item['servico']) ?></td>
                                     <td><?= date('d/m/Y', strtotime($item['data_atendimento'])) ?></td>
                                     <td><?= date('H:i', strtotime($item['hora_atendimento'])) ?></td>
-                                    <td><span class="badge <?= $badgeClass ?>"><?= $item['status'] ?></span></td>
+                                    <td><span class="badge <?= $badgeClass ?>"><?= htmlspecialchars($item['status']) ?></span></td>
                                     
                                     <?php if ($isAdmin): ?>
                                         <td class="text-end">
-                                            <a href="editar.php?id=<?= $item['id'] ?>" class="btn btn-primary btn-sm">Editar / Status</a>
+                                            <a href="editar.php?id=<?= $item['id'] ?>" class="btn btn-outline-primary btn-sm">Editar / Status</a>
                                             <a href="excluir.php?id=<?= $item['id'] ?>" 
-                                               class="btn btn-danger btn-sm"
-                                               onclick="return confirm('Deseja realmente excluir este agendamento?')">
+                                               class="btn btn-outline-danger btn-sm"
+                                               onclick="return confirm('Deseja realmente excluir este registro do histórico?')">
                                                Excluir
                                             </a>
                                         </td>
