@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim($_POST['email']);
     $senha = $_POST['senha'];
 
-    $stmt = $pdo->prepare("SELECT id, nome, senha FROM usuarios WHERE email = :email LIMIT 1");
+    $stmt = $pdo->prepare("SELECT id, nome, email, senha FROM usuarios WHERE email = :email LIMIT 1");
     $stmt->execute([':email' => $email]);
     $usuario = $stmt->fetch();
 
@@ -27,6 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $expiracao = time() + 7200;
         setcookie("usuario_logado", $usuario['id'], $expiracao, "/");
         setcookie("usuario_nome", $usuario['nome'], $expiracao, "/");
+        setcookie("usuario_email", $usuario['email'], $expiracao, "/");
 
         header("Location: ../agendamento/index.php");
         exit;

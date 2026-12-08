@@ -7,6 +7,7 @@ $stmt = $pdo->query("SELECT * FROM agendamentos ORDER BY data_atendimento ASC, h
 $agendamentos = $stmt->fetchAll();
 
 $nomeUsuario = htmlspecialchars($_COOKIE['usuario_nome'] ?? 'Atendente');
+$isAdmin = (isset($_COOKIE['usuario_email']) && $_COOKIE['usuario_email'] === 'admin@barbearia.com');
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -43,6 +44,8 @@ $nomeUsuario = htmlspecialchars($_COOKIE['usuario_nome'] ?? 'Atendente');
             <div class="alert alert-secondary">Agendamento removido com sucesso!</div>
         <?php elseif ($_GET['msg'] === 'erro_excluir'): ?>
             <div class="alert alert-warning">Apenas agendamentos com status <strong>Cancelado</strong> podem ser excluídos.</div>
+        <?php elseif ($_GET['msg'] === 'sem_permissao'): ?>
+            <div class="alert alert-danger">Apenas o administrador (Barbeiro Chefe) pode editar ou excluir agendamentos.</div>
         <?php endif; ?>
     <?php endif; ?>
 
@@ -57,13 +60,15 @@ $nomeUsuario = htmlspecialchars($_COOKIE['usuario_nome'] ?? 'Atendente');
                             <th>Data</th>
                             <th>Hora</th>
                             <th>Status</th>
-                            <th class="text-end">Ações</th>
+                            <?php if ($isAdmin): ?>
+                                <th class="text-end">Ações</th>
+                            <?php endif; ?>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if (count($agendamentos) === 0): ?>
                             <tr>
-                                <td colspan="6" class="text-center py-4 text-muted">Nenhum agendamento encontrado.</td>
+                                <td colspan="<?= $isAdmin ? 6 : 5 ?>" class="text-center py-4 text-muted">Nenhum agendamento encontrado.</td>
                             </tr>
                         <?php else: ?>
                             <?php foreach ($agendamentos as $item): ?>
@@ -81,17 +86,20 @@ $nomeUsuario = htmlspecialchars($_COOKIE['usuario_nome'] ?? 'Atendente');
                                     <td><?= date('d/m/Y', strtotime($item['data_atendimento'])) ?></td>
                                     <td><?= date('H:i', strtotime($item['hora_atendimento'])) ?></td>
                                     <td><span class="badge <?= $badgeClass ?>"><?= $item['status'] ?></span></td>
-                                    <td class="text-end">
-                                        <a href="editar.php?id=<?= $item['id'] ?>" class="btn btn-primary btn-sm">Editar / Status</a>
-                                        
-                                        <?php if ($item['status'] === 'Cancelado'): ?>
-                                            <a href="excluir.php?id=<?= $item['id'] ?>" 
-                                               class="btn btn-danger btn-sm"
-                                               onclick="return confirm('Deseja realmente excluir este agendamento cancelado?')">
-                                               Excluir
-                                            </a>
-                                        <?php endif; ?>
-                                    </td>
+                                    
+                                    <?php if ($isAdmin): ?>
+                                        <td class="text-end">
+                                            <a href="editar.php?id=<?= $item['id'] ?>" class="btn btn-primary btn-sm">Editar / Status</a>
+                                            
+                                            <?php if ($item['status'] === 'Cancelado'): ?>
+                                                <a href="excluir.php?id=<?= $item['id'] ?>" 
+                                                   class="btn btn-danger btn-sm"
+                                                   onclick="return confirm('Deseja realmente excluir este agendamento cancelado?')">
+                                                   Excluir
+                                                </a>
+                                            <?php endif; ?>
+                                        </td>
+                                    <?php endif; ?>
                                 </tr>
                             <?php endforeach; ?>
                         <?php endif; ?>

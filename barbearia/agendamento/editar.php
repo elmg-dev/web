@@ -2,6 +2,12 @@
 require_once '../auth/verificar.php';
 require_once '../config/conexao.php';
 
+// Bloqueia acesso direto caso não seja o administrador
+if (!isset($_COOKIE['usuario_email']) || $_COOKIE['usuario_email'] !== 'admin@barbearia.com') {
+    header("Location: index.php?msg=sem_permissao");
+    exit;
+}
+
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 if (!$id) {
     header("Location: index.php");
